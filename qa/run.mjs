@@ -107,6 +107,19 @@ function resolve(P) {
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check("2か月のうちに29種類が全部出る・前の日と同じ組の日が少ない", cover.size === 29 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-17 に作ったもの）
+  { // 2026-12-22 数の選び肢で、正解が大きさの真ん中ばかりだった（時間・日数・週・割増の金額など13種類。4択で真ん中100%の種類もあった）→ 正解より小さい選び肢の数を同じ割合にした
+    const num = (o) => { const t = String(o).replace(/(\d),(?=\d{3})/g, "$1"); if (/朝まで/.test(t)) return 29; if (/給料日/.test(t)) return 1e9; const m = t.match(/\d+/g); return m ? +m[0] : NaN; }, bad = [];
+    for (const k of ["day8", "week40", "kaiko30", "zangyo", "shinya", "kyujitsuW", "kyugyo", "over60", "zanShinya", "kyuShinya", "night18", "henkan7", "sango8"]) {
+      let n = 0, mid = 0, lo = 0, hi = 0, w = 0;
+      for (let i = 0; i < 400; i++) {
+        const P = G.make(`${k}|bal${i}`), v = P.opts.map(num), a = num(P.ans);
+        if (v.some(Number.isNaN) || new Set(v).size !== v.length) { bad.push(`${k} 数でない・同じ数がある`); break; }
+        const r = [...v].sort((x, y) => x - y).indexOf(a); w = v.length; n++; if (r === 0) lo++; else if (r === v.length - 1) hi++; else mid++;
+      }
+      if (mid / n - (w - 2) / w > 0.2 || lo / n < 0.1 || hi / n < 0.1) bad.push(`${k} ${w}択 真ん中${mid}/${n}・いちばん小さい${lo}・いちばん大きい${hi}`);
+    }
+    check("数の選び肢（時間・日数・週・割増の金額など13種類）で、正解が大きさの真ん中ばかりにならない（でたらめ＋20ポイント以下・いちばん小さい・大きいも出る）", bad.length === 0, bad.join("；"));
+  }
   const P0 = G.make(G.dailyTags("2026-11-17")[0]);
   check("第1回（2026-11-17）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
 }
